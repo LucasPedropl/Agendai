@@ -1,5 +1,6 @@
 'use client';
 
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { PlugZap } from 'lucide-react';
@@ -44,11 +45,19 @@ const QR_VISIBLE_STATUSES = ['QRCODE_READY', 'QR_REQUIRED', 'CONNECTING'];
 const WHATSAPP_FALLBACK_ERROR =
   'Integração WhatsApp indisponível no momento. Tente novamente mais tarde.';
 
-function toQrImageSrc(raw: unknown): string | null {
+const BASE64_IMAGE = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * A Bixs já devolveu o QR de dois jeitos: imagem PNG em base64 e, desde 27/11/2026, o próprio
+ * conteúdo do QR em texto (ex.: "https://wa.me/settings/linked_devices#2@..."). Imagem vira data URL;
+ * texto é devolvido como está e desenhado no navegador pelo QRCodeSVG.
+ */
+function toQrValue(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const value = raw.trim();
   if (!value) return null;
-  return value.startsWith('data:') ? value : `data:image/png;base64,${value}`;
+  if (value.startsWith('data:')) return value;
+  return BASE64_IMAGE.test(value) && value.length > 200 ? `data:image/png;base64,${value}` : value;
 }
 
 function isTokenMessage(err: unknown): boolean {
@@ -167,7 +176,7 @@ export default function AdminWhatsAppPage() {
         const data = await fetchApi(`/api/WhatsApp/Obter-QrCode/${commerceId}`, {
           skipToast: true,
         });
-        const src = toQrImageSrc(data?.qrCode);
+        const src = toQrValue(data?.qrCode);
         if (src) {
           setQrPreparing(false);
           setQrCode(src);
@@ -454,7 +463,11 @@ export default function AdminWhatsAppPage() {
                       <div className="grid md:grid-cols-2 gap-10 items-center">
                         <div className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-[2rem] border-2 border-white shadow-inner">
                           <div className="p-4 bg-white rounded-2xl shadow-2xl ring-1 ring-slate-100">
-                            <img src={qrCode ?? undefined} alt="WhatsApp QR Code" className="h-56 w-56 object-contain" />
+                            {qrCode?.startsWith('data:') ? (
+                              <img src={qrCode} alt="WhatsApp QR Code" className="h-56 w-56 object-contain" />
+                            ) : (
+                              <QRCodeSVG value={qrCode ?? ''} size={224} marginSize={1} title="WhatsApp QR Code" />
+                            )}
                           </div>
                           <div className="mt-6 flex items-center gap-2 text-indigo-600 font-bold text-sm animate-pulse">
                             <Loader2 className="h-4 w-4 animate-spin" />
