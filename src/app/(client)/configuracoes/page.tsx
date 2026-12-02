@@ -21,16 +21,40 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { IS_CONFIG_USUARIO_PUT_BLOCKED } from '@/lib/apiHelpers';
 import { motion } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { fetchApi } from '@/lib/api';
+import { getFriendlyErrorMessage } from '@/lib/errors';
 import { AlertCircle } from 'lucide-react';
 
 export default function ClientConfiguracoesPage() {
   const [activeTab, setActiveTab] = useState('perfil');
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const { getPerfil, updatePerfil, getConfig, updateConfig, isLoading } = useClientProfile();
   const [perfilData, setPerfilData] = useState<any>(null);
   const [configData, setConfigData] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
   const toast = useToast();
+
+  /** A API só desativa a conta (DELETE /api/Usuario/{id} marca como inativa); depois saímos da sessão. */
+  const handleDeleteAccount = async () => {
+    if (!user?.id) return;
+    setIsDeletingAccount(true);
+    try {
+      await fetchApi(`/api/Usuario/${user.id}`, { method: 'DELETE', skipToast: true });
+      setIsDeleteDialogOpen(false);
+      toast.success('Sua conta foi excluída.');
+      logout();
+      navigate('/', { replace: true });
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Não foi possível excluir a conta. Tente novamente.'));
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
 
   useEffect(() => {
     if (user?.id) {
@@ -207,6 +231,17 @@ export default function ClientConfiguracoesPage() {
           </motion.div>
         )}
 
+      <ConfirmDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={() => setIsDeleteDialogOpen(false)}
+        onConfirm={handleDeleteAccount}
+        title="Excluir minha conta"
+        description="Sua conta será desativada e você sairá do Agendai. Esta ação não pode ser desfeita por aqui."
+        confirmLabel="Excluir conta"
+        variant="destructive"
+        isLoading={isDeletingAccount}
+      />
+
         {activeTab === 'notificacoes' && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
              <Card className="p-0 border-slate-200 shadow-sm overflow-hidden rounded-[2rem]">
@@ -288,7 +323,13 @@ export default function ClientConfiguracoesPage() {
                       <p className="font-bold text-slate-900">Alterar Senha de Acesso</p>
                       <p className="text-sm text-slate-500">Recomendamos trocar sua senha periodicamente.</p>
                     </div>
-                    <Button variant="outline" className="rounded-2xl font-bold h-11 px-6 hover:bg-white transition-all">
+                    <Button
+                      variant="outline"
+                      className="rounded-2xl font-bold h-11 px-6 hover:bg-white transition-all"
+                      onClick={() =>
+                        toast.warning('A troca de senha ainda não está disponível no Agendai.')
+                      }
+                    >
                       Trocar Senha
                     </Button>
                  </div>
@@ -310,7 +351,11 @@ export default function ClientConfiguracoesPage() {
                         Esta ação não pode ser desfeita. Todos os seus dados de agendamentos e histórico serão perdidos.
                       </p>
                     </div>
-                    <Button variant="destructive" className="rounded-2xl font-bold h-11 px-8 shadow-lg shadow-red-200">
+                    <Button
+                      variant="destructive"
+                      className="rounded-2xl font-bold h-11 px-8 shadow-lg shadow-red-200"
+                      onClick={() => setIsDeleteDialogOpen(true)}
+                    >
                       Excluir Conta
                     </Button>
                  </div>

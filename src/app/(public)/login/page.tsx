@@ -300,8 +300,8 @@ export default function LoginPage() {
         err,
         'Não foi possível entrar com Google. Tente novamente.',
       );
+      // Só a mensagem no formulário: o toast repetia o texto e, no celular, cobria o botão Entrar.
       setError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -352,8 +352,8 @@ export default function LoginPage() {
           ? 'E-mail ou senha incorretos. Verifique seus dados e tente novamente.'
           : 'Não foi possível entrar. Tente novamente em alguns instantes.',
       );
+      // Só a mensagem no formulário: o toast repetia o texto e, no celular, cobria o botão Entrar.
       setError(errorMessage);
-      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -419,9 +419,18 @@ export default function LoginPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-foreground" htmlFor="password">Senha</label>
-            <Link to="#" className="text-sm text-primary hover:underline">
+            {/* A API ainda não tem recuperação de senha: avisa em vez de um link que não leva a lugar nenhum. */}
+            <button
+              type="button"
+              className="text-sm text-primary hover:underline"
+              onClick={() =>
+                toast.warning(
+                  'A recuperação de senha ainda não está disponível. Fale com o estabelecimento ou com o suporte do Agendai.',
+                )
+              }
+            >
               Esqueceu a senha?
-            </Link>
+            </button>
           </div>
           <div className="relative">
             <Input

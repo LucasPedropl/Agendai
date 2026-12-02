@@ -54,3 +54,13 @@ export function minutesToTimeSpan(minutes: number): string {
 
   return `${pad(hours)}:${pad(mins)}:00`;
 }
+
+/** "00:45:00" -> "45 min", "01:30:00" -> "1h 30min". Valor inválido volta como veio. */
+export function formatServiceDuration(timeSpan: string | null | undefined): string {
+  const minutes = timeSpanToMinutes(timeSpan);
+  if (minutes === null) return timeSpan ?? '—';
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours === 0) return `${mins} min`;
+  return mins === 0 ? `${hours}h` : `${hours}h ${mins}min`;
+}

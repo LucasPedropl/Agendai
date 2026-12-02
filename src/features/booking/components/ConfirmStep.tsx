@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'motion/react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { formatServiceDuration } from '@/lib/serviceDuration';
 
 export function ConfirmStep() {
   const { comercioId, estabelecimento, servicos, profissionais, isLoading } =
@@ -260,7 +261,7 @@ export function ConfirmStep() {
               <Sparkles className="w-3.5 h-3.5 text-primary" /> Serviço Selecionado
             </span>
             <p className="font-bold text-sm sm:text-base truncate">{selectedService.nome}</p>
-            <p className="text-xs text-muted-foreground">Duração: {selectedService.duracao}</p>
+            <p className="text-xs text-muted-foreground">Duração: {formatServiceDuration(selectedService.duracao)}</p>
           </div>
 
           <div className="p-4 bg-accent/40 rounded-2xl space-y-1">

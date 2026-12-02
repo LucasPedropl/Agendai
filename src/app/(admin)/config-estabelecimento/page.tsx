@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Store, Save, MapPin, Phone, Mail, Clock, Globe, Instagram, Facebook, Camera,
-  Info, Calendar as CalendarIcon, CalendarX, Settings2, Check, Loader2, Bell,
-  Briefcase, Users, Umbrella, Ban
+  Calendar as CalendarIcon, Settings2, Check, Loader2, Bell,
+  Briefcase, Users, Umbrella
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -572,60 +572,6 @@ export default function AdminEstablishmentConfigPage() {
             </div>
           </Card>
 
-          {/* Bloqueio de Agenda */}
-          <Card className="p-0 border-border shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-border bg-muted/40">
-              <h3 className="text-lg font-bold text-foreground flex items-center">
-                <Ban className="h-5 w-5 mr-2 text-muted-foreground" />
-                Bloqueio de Agenda
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1">Bloqueie datas específicas para não receber agendamentos</p>
-            </div>
-            
-            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div>
-                <h4 className="text-sm font-medium text-foreground mb-4">Selecione as datas</h4>
-                <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 flex items-start gap-3">
-                  <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-bold text-foreground">Funcionalidade em Desenvolvimento</h4>
-                    <p className="text-sm text-muted-foreground mt-1">Em breve você poderá bloquear datas específicas através de um calendário interativo.</p>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-foreground mb-4">Datas Bloqueadas</h4>
-                <div className="space-y-3">
-                  <div className="bg-destructive/10 border border-destructive/20 p-3 rounded-lg flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">25 de Dezembro de 2025</p>
-                      <p className="text-xs text-muted-foreground">Data bloqueada</p>
-                    </div>
-                    <button className="text-destructive hover:opacity-80">
-                      <CalendarX className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="bg-destructive/10 border border-destructive/20 p-3 rounded-lg flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">1 de Janeiro de 2026</p>
-                      <p className="text-xs text-muted-foreground">Data bloqueada</p>
-                    </div>
-                    <button className="text-destructive hover:opacity-80">
-                      <CalendarX className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-4 bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 flex items-start gap-3">
-                  <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-bold text-foreground">Como usar:</h4>
-                    <p className="text-sm text-muted-foreground mt-1">Clique nos dias do calendário para bloquear ou desbloquear datas. Clientes não poderão agendar serviços nas datas bloqueadas.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Card>
-
           {/* Configurações Adicionais */}
           <Card className="p-0 border-border shadow-sm overflow-hidden">
             <div className="p-6 border-b border-border bg-muted/40">
@@ -753,15 +699,6 @@ export default function AdminEstablishmentConfigPage() {
                     agendamentos no mesmo horário
                   </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    checked={localConfig?.configuracao?.limiteAgendar !== undefined}
-                    onChange={() => {}}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-input peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
               </div>
 
               <div className="flex items-center justify-between gap-4 pt-4 border-t border-border">
@@ -930,15 +867,6 @@ export default function AdminEstablishmentConfigPage() {
                     de intervalo entre cada agendamento
                   </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    checked={localConfig?.configuracao?.tempoIntervalo !== undefined}
-                    onChange={() => {}}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-input peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
               </div>
 
               <div className="flex items-center justify-between gap-4 pt-4 border-t border-border">
@@ -968,15 +896,6 @@ export default function AdminEstablishmentConfigPage() {
                     antes do horário agendado
                   </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    checked={localConfig?.configuracao?.tempoCancelamento !== undefined}
-                    onChange={() => {}}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-input peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
               </div>
 
               <div className="flex items-center justify-between gap-4 pt-4 border-t border-border">

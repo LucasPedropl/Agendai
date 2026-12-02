@@ -1,6 +1,6 @@
 import { useOutletContext, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { BookingOutletContext } from './BookingLayout';
-import { Sparkles, Star, ChevronLeft } from 'lucide-react';
+import { Sparkles, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'motion/react';
@@ -86,10 +86,6 @@ export function ProfessionalStep() {
                 {prof.nome.charAt(0).toUpperCase()}
               </div>
               <h4 className="font-bold text-lg">{prof.nome}</h4>
-              <div className="flex items-center gap-1 mt-2 text-amber-500">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span className="text-xs font-bold">5.0</span>
-              </div>
             </button>
           ))}
         </div>

@@ -92,6 +92,12 @@ function mapDiaFechado(raw: unknown): DiaFechado | null {
   };
 }
 
+/** Número > 0 vindo da API, ou o padrão (0/ausente não é um valor válido para prazos e durações). */
+function positiveOr(value: unknown, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 function mapConfiguracao(raw: unknown, comercioId: number): ConfigComercio {
   const defaults = createDefaultConfiguracao(comercioId);
   if (!raw || typeof raw !== 'object') return defaults;
@@ -104,9 +110,10 @@ function mapConfiguracao(raw: unknown, comercioId: number): ConfigComercio {
   return {
     comercioId: Number(readRecord(c, 'comercioId', 'ComercioId') ?? comercioId),
     antecedenciaMin: Number(readRecord(c, 'antecedenciaMin', 'AntecedenciaMin') ?? defaults.antecedenciaMin),
-    limiteAgendar: Number(readRecord(c, 'limiteAgendar', 'LimiteAgendar') ?? defaults.limiteAgendar),
+    // Comércio recém-criado vem da API com 0 aqui; a tela mostra o padrão, então salvar 0 travaria a agenda.
+    limiteAgendar: positiveOr(readRecord(c, 'limiteAgendar', 'LimiteAgendar'), defaults.limiteAgendar),
     confirmaAuto: Boolean(readRecord(c, 'confirmaAuto', 'ConfirmaAuto') ?? defaults.confirmaAuto),
-    tempoDuracaoPadrao: Number(readRecord(c, 'tempoDuracaoPadrao', 'TempoDuracaoPadrao') ?? defaults.tempoDuracaoPadrao),
+    tempoDuracaoPadrao: positiveOr(readRecord(c, 'tempoDuracaoPadrao', 'TempoDuracaoPadrao'), defaults.tempoDuracaoPadrao),
     tempoCancelamento: Number(readRecord(c, 'tempoCancelamento', 'TempoCancelamento') ?? defaults.tempoCancelamento),
     reagendar: Boolean(readRecord(c, 'reagendar', 'Reagendar') ?? defaults.reagendar),
     tempoIntervalo: Number(readRecord(c, 'tempoIntervalo', 'TempoIntervalo') ?? defaults.tempoIntervalo),

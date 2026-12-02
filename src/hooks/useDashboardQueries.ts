@@ -253,11 +253,14 @@ export function useDashboardData({
     staleTime: 60 * 1000,
   });
 
+  // Sem comércio as queries ficam desabilitadas e "pending" para sempre (React Query v5):
+  // não é carregamento, é o estado "sem estabelecimento vinculado".
   const isLoading =
-    agendaQuery.isPending ||
+    enabled &&
+    (agendaQuery.isPending ||
     historicoMesAtualQuery.isPending ||
     servicosQuery.isPending ||
-    clientesQuery.isPending;
+    clientesQuery.isPending);
 
   const isFetching =
     agendaQuery.isFetching ||

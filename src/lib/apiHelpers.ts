@@ -39,6 +39,23 @@ export function getUserIdFromToken(token: string): string | null {
   return payload[NAME_ID_CLAIM] || payload.sub || payload.nameid || null;
 }
 
+const NAME_CLAIM = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name';
+
+/** Nome do usuário no JWT (a API grava só o primeiro nome). Decodifica UTF-8 para não quebrar acentos. */
+export function getUserNameFromToken(token: string): string | null {
+  const segment = token.split('.')[1];
+  if (!segment) return null;
+  try {
+    const binary = atob(segment.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    const name = payload[NAME_CLAIM] ?? payload.name ?? payload.unique_name;
+    return typeof name === 'string' && name.trim() ? name.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Extrai a role/permissão do JWT (Cliente, Profissional, Admin, Master). */
 export function getRoleFromToken(token: string): ApiPermissao | null {
   const payload = decodeJwtPayload(token);

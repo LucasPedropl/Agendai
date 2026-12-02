@@ -16,6 +16,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageLoader } from '@/components/ui/page-loader';
+import { NoComercioState } from '@/components/admin/NoComercioState';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -49,7 +50,7 @@ export default function AdminServicosPage() {
   const { token } = useAuth();
   const { comercioId, isLoading: isComercioLoading } = useComercioId();
   const { showToast } = useToast();
-  const { data: servicos = [], isPending: isLoading } = useServicosComercio<ServicoItem>(comercioId);
+  const { data: servicos = [], isLoading } = useServicosComercio<ServicoItem>(comercioId);
   const { data: categorias = [], isPending: isLoadingCategorias } = useCategoriasComercio<CategoriaItem>(comercioId);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -293,6 +294,10 @@ export default function AdminServicosPage() {
 
   if (isLoading || isComercioLoading) {
     return <PageLoader label="Carregando serviços..." />;
+  }
+
+  if (!comercioId) {
+    return <NoComercioState />;
   }
 
   return (

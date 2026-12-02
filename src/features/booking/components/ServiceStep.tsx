@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'motion/react';
 import { Servico } from '../types';
+import { formatServiceDuration } from '@/lib/serviceDuration';
 
 export function ServiceStep() {
   const { comercioId, estabelecimento, servicos, isLoading } =
@@ -87,7 +88,7 @@ export function ServiceStep() {
                         )}
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" /> {serv.duracao}
+                            <Clock className="w-3.5 h-3.5" /> {formatServiceDuration(serv.duracao)}
                           </span>
                           <span className="font-bold text-foreground">
                             R$ {serv.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}

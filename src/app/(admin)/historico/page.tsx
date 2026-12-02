@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageLoader } from '@/components/ui/page-loader';
+import { NoComercioState } from '@/components/admin/NoComercioState';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge, getStatusVariant } from '@/components/ui/status-badge';
 import { useComercioId } from '@/hooks/useComercioId';
@@ -26,7 +27,7 @@ export default function AdminHistoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const statusParam = activeTab === 'concluidos' ? 'Concluido' : activeTab === 'cancelados' ? 'Cancelado' : '';
-  const { data: rawItems = [], isPending: isLoadingHistorico } = useHistoricoComercio(comercioId, statusParam);
+  const { data: rawItems = [], isLoading: isLoadingHistorico } = useHistoricoComercio(comercioId, statusParam);
 
   const items = useMemo(
     () =>
@@ -68,6 +69,10 @@ export default function AdminHistoryPage() {
 
   if (isLoadingComercio || isLoadingHistorico) {
     return <PageLoader label="Carregando histórico..." />;
+  }
+
+  if (!comercioId) {
+    return <NoComercioState />;
   }
 
   return (

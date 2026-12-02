@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageLoader } from '@/components/ui/page-loader';
+import { NoComercioState } from '@/components/admin/NoComercioState';
 import { StatusBadge, getStatusVariant } from '@/components/ui/status-badge';
 import {
   Calendar as CalendarIcon,
@@ -160,7 +161,7 @@ export default function AdminAgendaPage() {
   const { comercioId, isLoading: isLoadingComercio } = useComercioId();
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-  const { data: rawList = [], isPending: isLoadingAgenda } = useAgendaComercio(comercioId);
+  const { data: rawList = [], isLoading: isLoadingAgenda } = useAgendaComercio(comercioId);
   const { data: servicosList = [] } = useServicosComercio(comercioId);
   const { data: clientesList = [] } = useComercioUsuarios<Cliente>(comercioId, 'Clientes');
 
@@ -311,6 +312,10 @@ export default function AdminAgendaPage() {
 
   if (isLoadingComercio || isLoadingAgenda) {
     return <PageLoader label="Carregando agenda..." />;
+  }
+
+  if (!comercioId) {
+    return <NoComercioState />;
   }
 
   return (

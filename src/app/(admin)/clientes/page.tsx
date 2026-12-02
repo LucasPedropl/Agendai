@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageLoader } from '@/components/ui/page-loader';
+import { NoComercioState } from '@/components/admin/NoComercioState';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { StatusBadge, getStatusVariant } from '@/components/ui/status-badge';
@@ -40,7 +41,7 @@ export default function AdminClientesPage() {
   const { showToast } = useToast();
   const { comercioId, isLoading: isLoadingComercio } = useComercioId();
 
-  const { data: clientesRaw = [], isPending: isLoadingClientes } =
+  const { data: clientesRaw = [], isLoading: isLoadingClientes } =
     useComercioUsuarios<Cliente & Record<string, unknown>>(comercioId, 'Clientes');
 
   const desativarMutation = useDesativarComercioUsuario('Clientes', comercioId);
@@ -133,6 +134,10 @@ export default function AdminClientesPage() {
 
   if (isLoadingComercio || isLoadingClientes) {
     return <PageLoader label="Carregando clientes..." />;
+  }
+
+  if (!comercioId) {
+    return <NoComercioState />;
   }
 
   return (
