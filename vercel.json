@@ -21,6 +21,10 @@
       "destination": "https://agendaai.bixs.com.br/Editar/$1"
     },
     {
+      "source": "/comercios/(.*)",
+      "destination": "https://agendaai.bixs.com.br/comercios/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

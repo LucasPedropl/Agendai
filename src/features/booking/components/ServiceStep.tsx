@@ -1,3 +1,4 @@
+import { resolveApiAssetUrl } from '@/lib/apiAssetUrl';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
 import { BookingOutletContext } from './BookingLayout';
 import { Clock, ChevronRight, ChevronLeft, Info } from 'lucide-react';
@@ -32,6 +33,7 @@ export function ServiceStep() {
 
   const estName = estabelecimento?.nome || 'Estabelecimento';
   const estInitial = estName.charAt(0).toUpperCase();
+  const estLogo = resolveApiAssetUrl(estabelecimento?.logoUrl);
 
   return (
     <motion.div
@@ -43,8 +45,12 @@ export function ServiceStep() {
         {/* Card Informativo do Estabelecimento */}
         <div className="md:col-span-1 space-y-6">
           <div className="bg-card border border-border p-6 rounded-3xl sticky top-6 shadow-sm">
-            <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-4 mx-auto">
-              <span className="text-2xl font-bold text-primary">{estInitial}</span>
+            <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-4 mx-auto overflow-hidden">
+              {estLogo ? (
+                <img src={estLogo} alt={`Logo de ${estName}`} className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-2xl font-bold text-primary">{estInitial}</span>
+              )}
             </div>
             <h2 className="text-xl font-bold text-center mb-2">{estName}</h2>
             <p className="text-sm text-muted-foreground text-center mb-6">

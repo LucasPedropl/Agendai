@@ -118,14 +118,16 @@ export function CadastroComercioWizard({ onSuccess }: CadastroComercioWizardProp
           </Button>
         </div>
 
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full text-xs text-muted-foreground"
-          onClick={wizard.fillDevData}
-        >
-          Preencher dados aleatórios (dev)
-        </Button>
+        {import.meta.env.DEV && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full text-xs text-muted-foreground"
+            onClick={wizard.fillDevData}
+          >
+            Preencher dados aleatórios (dev)
+          </Button>
+        )}
       </form>
     </div>
   );

@@ -39,6 +39,9 @@ import { getUserIdFromToken } from '@/lib/apiHelpers';
 import { fetchApi } from '@/lib/api';
 import { getFriendlyErrorMessage } from '@/lib/errors';
 
+const DEFAULT_FIRST_HOUR = 8;
+const DEFAULT_LAST_HOUR = 18;
+
 interface AgendaItem {
   id: string;
   data: string;
@@ -161,6 +164,7 @@ export default function AdminAgendaPage() {
   const { comercioId, isLoading: isLoadingComercio } = useComercioId();
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState<'Finalizado' | 'NaoCompareceu' | null>(null);
   const { data: rawList = [], isLoading: isLoadingAgenda } = useAgendaComercio(comercioId);
   const { data: servicosList = [] } = useServicosComercio(comercioId);
   const { data: clientesList = [] } = useComercioUsuarios<Cliente>(comercioId, 'Clientes');
@@ -182,7 +186,6 @@ export default function AdminAgendaPage() {
   const [selectedTime, setSelectedTime] = useState('');
   const [selectedAppointmentForDetails, setSelectedAppointmentForDetails] = useState<AgendaItem | null>(null);
 
-  const hours = Array.from({ length: 11 }, (_, i) => i + 8);
 
   const now = new Date();
   const todayDateStr = toLocalDateString(now);
@@ -232,6 +235,36 @@ export default function AdminAgendaPage() {
       return appointmentDate.toDateString() === currentDate.toDateString();
     });
   }, [agendamentos, currentDate]);
+
+  // Faixa padrão 8h–18h, esticada para mostrar agendamentos fora dela (ex.: 06:00 ou 20:00).
+  const hours = useMemo(() => {
+    const appointmentHours = dayAppointments
+      .map((a) => parseInt(a.hora.split(':')[0], 10))
+      .filter((h) => Number.isFinite(h));
+    const firstHour = Math.min(DEFAULT_FIRST_HOUR, ...appointmentHours);
+    const lastHour = Math.max(DEFAULT_LAST_HOUR, ...appointmentHours);
+    return Array.from({ length: lastHour - firstHour + 1 }, (_, i) => firstHour + i);
+  }, [dayAppointments]);
+
+  /** `PUT /api/Agenda/Comercio-Status/{id}`: só aceita agendamento confirmado cujo horário já passou. */
+  const handleUpdateStatus = async (status: 'Finalizado' | 'NaoCompareceu') => {
+    if (!selectedAppointmentForDetails) return;
+    setUpdatingStatus(status);
+    try {
+      await fetchApi(`/api/Agenda/Comercio-Status/${selectedAppointmentForDetails.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+        skipToast: true,
+      });
+      toast.success(status === 'Finalizado' ? 'Atendimento finalizado.' : 'Marcado como não compareceu.');
+      setSelectedAppointmentForDetails(null);
+      refreshAgenda();
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Não foi possível atualizar o status do agendamento.'));
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
 
   // Detalhes enriquecidos do agendamento selecionado
   const enrichedAppointmentDetails = useMemo(() => {
@@ -294,8 +327,13 @@ export default function AdminAgendaPage() {
       }
     }
 
+    const appointmentStart = new Date(`${item.data.slice(0, 10)}T${item.hora.slice(0, 8)}`);
+    const hasStarted = !isNaN(appointmentStart.getTime()) && appointmentStart.getTime() <= Date.now();
+
     return {
       id: item.id,
+      canCancel: item.status === 'pendente' || item.status === 'confirmado',
+      canCloseOut: item.status === 'confirmado' && hasStarted,
       cliente: isValidValue(item.cliente) ? item.cliente : 'Cliente',
       telefone: isValidValue(clientPhone) ? String(clientPhone) : null,
       email: isValidValue(clientEmail) ? String(clientEmail) : null,
@@ -354,7 +392,7 @@ export default function AdminAgendaPage() {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => setCurrentDate((d) => new Date(d.setDate(d.getDate() - 1)))}
+              onClick={() => setCurrentDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1))}
               aria-label="Dia anterior"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -365,7 +403,7 @@ export default function AdminAgendaPage() {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => setCurrentDate((d) => new Date(d.setDate(d.getDate() + 1)))}
+              onClick={() => setCurrentDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))}
               aria-label="Próximo dia"
             >
               <ChevronRight className="h-4 w-4" />
@@ -561,8 +599,29 @@ export default function AdminAgendaPage() {
             </div>
 
             {/* Ações */}
-            <div className="pt-3 flex justify-end gap-2 border-t border-border">
-              {!/cancel|conclu/i.test(enrichedAppointmentDetails.status) && (
+            <div className="pt-3 flex flex-wrap justify-end gap-2 border-t border-border">
+              {enrichedAppointmentDetails.canCloseOut && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={updatingStatus !== null}
+                    onClick={() => void handleUpdateStatus('NaoCompareceu')}
+                    className="rounded-xl"
+                  >
+                    {updatingStatus === 'NaoCompareceu' ? 'Salvando...' : 'Não compareceu'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={updatingStatus !== null}
+                    onClick={() => void handleUpdateStatus('Finalizado')}
+                    className="rounded-xl"
+                  >
+                    {updatingStatus === 'Finalizado' ? 'Salvando...' : 'Finalizar atendimento'}
+                  </Button>
+                </>
+              )}
+              {enrichedAppointmentDetails.canCancel && (
                 <Button
                   variant="outline"
                   size="sm"

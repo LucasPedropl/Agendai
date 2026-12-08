@@ -16,6 +16,8 @@ import LoginSelectionPage from '@/app/(public)/login-selection/page';
 import LoginPage from '@/app/(public)/login/page';
 import CadastroPage from '@/app/(public)/cadastro/page';
 import AtivarContaPage from '@/app/(public)/ativar-conta/page';
+import RedefinirSenhaPage from '@/app/(public)/redefinir-senha/page';
+import ConfirmacaoAgendamentoPage from '@/app/(public)/confirmacao/page';
 import ClientDashboardPage from '@/app/(client)/agendamentos/page';
 import ClientHistoryPage from '@/app/(client)/historico/page';
 import ClientProfilePage from '@/app/(client)/perfil/page';
@@ -90,6 +92,8 @@ function AppRoutes() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/cadastro/:type/*" element={<CadastroPage />} />
           <Route path="/ativar-conta" element={<AtivarContaPage />} />
+          <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+          <Route path="/confirmacao/:token" element={<ConfirmacaoAgendamentoPage />} />
         </Route>
 
         {/* Client Routes */}

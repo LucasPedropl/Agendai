@@ -58,6 +58,20 @@ function readRecord(data: Record<string, unknown>, ...keys: string[]): unknown {
   return undefined;
 }
 
+/** Horário de almoço que a tela mostra quando a API não tem um salvo. */
+const DEFAULT_LUNCH_START = '12:00:00';
+const DEFAULT_LUNCH_END = '13:00:00';
+
+/**
+ * Lê o início/fim do almoço; sem valor salvo, usa o mesmo padrão que a tela exibe.
+ * Antes o padrão só existia na tela: o PUT ia sem os horários e a API guardava `null`,
+ * então a agenda oferecia horários dentro do almoço.
+ */
+function readLunchTime(record: Record<string, unknown>, camelKey: string, pascalKey: string, fallback: string): string {
+  const value = readRecord(record, camelKey, pascalKey);
+  return typeof value === 'string' && value.trim() ? value : fallback;
+}
+
 function mapHorario(raw: unknown): HorarioAtendimento | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const h = raw as Record<string, unknown>;
@@ -75,8 +89,8 @@ function mapHorario(raw: unknown): HorarioAtendimento | undefined {
     horaInicio,
     horaFim,
     intervalo: Boolean(readRecord(h, 'intervalo', 'Intervalo')),
-    inicioIntervalo: readRecord(h, 'inicioIntervalo', 'InicioIntervalo') as string | undefined,
-    fimIntervalo: readRecord(h, 'fimIntervalo', 'FimIntervalo') as string | undefined,
+    inicioIntervalo: readLunchTime(h, 'inicioIntervalo', 'InicioIntervalo', DEFAULT_LUNCH_START),
+    fimIntervalo: readLunchTime(h, 'fimIntervalo', 'FimIntervalo', DEFAULT_LUNCH_END),
   };
 }
 
@@ -138,8 +152,8 @@ function mapFuncionario(raw: unknown): ComercioConfigFuncionario | null {
     horaInicio: String(readRecord(f, 'horaInicio', 'HoraInicio') ?? '08:00:00'),
     horaFim: String(readRecord(f, 'horaFim', 'HoraFim') ?? '18:00:00'),
     intervalo: Boolean(readRecord(f, 'intervalo', 'Intervalo')),
-    inicioIntervalo: readRecord(f, 'inicioIntervalo', 'InicioIntervalo') as string | undefined,
-    fimIntervalo: readRecord(f, 'fimIntervalo', 'FimIntervalo') as string | undefined,
+    inicioIntervalo: readLunchTime(f, 'inicioIntervalo', 'InicioIntervalo', DEFAULT_LUNCH_START),
+    fimIntervalo: readLunchTime(f, 'fimIntervalo', 'FimIntervalo', DEFAULT_LUNCH_END),
   };
 }
 
@@ -239,11 +253,9 @@ function buildHorarioPayload(horario: HorarioAtendimento) {
     horaFim: toApiTimeSpan(horario.horaFim),
     intervalo: horario.intervalo,
   };
-  if (horario.intervalo && horario.inicioIntervalo) {
-    payload.inicioIntervalo = toApiTimeSpan(horario.inicioIntervalo);
-  }
-  if (horario.intervalo && horario.fimIntervalo) {
-    payload.fimIntervalo = toApiTimeSpan(horario.fimIntervalo);
+  if (horario.intervalo) {
+    payload.inicioIntervalo = toApiTimeSpan(horario.inicioIntervalo || DEFAULT_LUNCH_START);
+    payload.fimIntervalo = toApiTimeSpan(horario.fimIntervalo || DEFAULT_LUNCH_END);
   }
   return payload;
 }
@@ -295,11 +307,9 @@ export function buildConfigComercioPayload(
           horaFim: toApiTimeSpan(f.horaFim),
           intervalo: f.intervalo,
         };
-        if (f.intervalo && f.inicioIntervalo) {
-          funcPayload.inicioIntervalo = toApiTimeSpan(f.inicioIntervalo);
-        }
-        if (f.intervalo && f.fimIntervalo) {
-          funcPayload.fimIntervalo = toApiTimeSpan(f.fimIntervalo);
+        if (f.intervalo) {
+          funcPayload.inicioIntervalo = toApiTimeSpan(f.inicioIntervalo || DEFAULT_LUNCH_START);
+          funcPayload.fimIntervalo = toApiTimeSpan(f.fimIntervalo || DEFAULT_LUNCH_END);
         }
         return funcPayload;
       }),

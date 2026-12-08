@@ -1,5 +1,6 @@
 'use client';
 
+import { resolveApiAssetUrl } from '@/lib/apiAssetUrl';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   User, 
@@ -21,6 +22,7 @@ import { useComercioId } from '@/hooks/useComercioId';
 import { useToast } from '@/contexts/ToastContext';
 import { getFriendlyErrorMessage } from '@/lib/errors';
 import { useNavigate } from 'react-router-dom';
+import { ChangePasswordModal } from '@/components/auth/PasswordModals';
 
 type ConfigTab = 'perfil' | 'empresa';
 
@@ -72,6 +74,7 @@ export default function AdminConfigPage() {
   // Empresa State
   const [comercio, setComercio] = useState<ComercioConfig | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -112,7 +115,7 @@ export default function AdminConfigPage() {
         };
         setComercio(mapped);
         if (mapped.logoUrl) {
-          setPreviewImage(mapped.logoUrl);
+          setPreviewImage(resolveApiAssetUrl(mapped.logoUrl) ?? null);
         }
       } else {
         throw new Error('Comércio não encontrado.');
@@ -676,7 +679,14 @@ export default function AdminConfigPage() {
                             />
                           </div>
                         </div>
-                        <div className="pt-4">
+                        <div className="pt-4 flex flex-wrap gap-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsChangePasswordOpen(true)}
+                          >
+                            Trocar senha
+                          </Button>
                           <Button 
                             type="submit" 
                             disabled={isSavingPerfil}
@@ -701,6 +711,7 @@ export default function AdminConfigPage() {
           </Card>
         </main>
       </div>
+      <ChangePasswordModal isOpen={isChangePasswordOpen} onClose={() => setIsChangePasswordOpen(false)} />
     </div>
   );
 }

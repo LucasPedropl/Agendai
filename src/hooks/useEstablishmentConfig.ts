@@ -202,7 +202,8 @@ export function useEstablishmentConfig() {
     return true;
   };
 
-  const updateBasicInfo = async (newBasicInfo: ComercioConfg) => {
+  /** Salva os dados básicos; `logoFile`, quando vier, troca a logo da loja no mesmo PUT. */
+  const updateBasicInfo = async (newBasicInfo: ComercioConfg, logoFile?: File | null) => {
     if (!activeComercioId) {
       setError('ID do comércio não encontrado.');
       return false;
@@ -212,8 +213,8 @@ export function useEstablishmentConfig() {
     formData.append('Id', String(newBasicInfo.id));
     formData.append('Nome', newBasicInfo.nome);
     formData.append('Endereco', newBasicInfo.endereco);
-    formData.append('Telefone', newBasicInfo.telefone);
-    if (newBasicInfo.cnpj) formData.append('CNPJ', newBasicInfo.cnpj);
+    formData.append('Telefone', newBasicInfo.telefone.replace(/\D/g, ''));
+    if (newBasicInfo.cnpj) formData.append('CNPJ', newBasicInfo.cnpj.replace(/\D/g, ''));
     if (newBasicInfo.email) formData.append('Email', newBasicInfo.email);
     if (newBasicInfo.descricao) formData.append('Descricao', newBasicInfo.descricao);
     formData.append('NotificarAgendamento', String(newBasicInfo.notificarAgendamento));
@@ -222,6 +223,7 @@ export function useEstablishmentConfig() {
     if (newBasicInfo.instagram) formData.append('Instagram', newBasicInfo.instagram);
     if (newBasicInfo.facebook) formData.append('Facebook', newBasicInfo.facebook);
     if (newBasicInfo.site) formData.append('Site', newBasicInfo.site);
+    if (logoFile) formData.append('Image', logoFile);
 
     await fetchApi(`/api/Comercios/${activeComercioId}`, {
       method: 'PUT',
@@ -229,7 +231,12 @@ export function useEstablishmentConfig() {
       skipToast: true,
     });
 
-    setBasicInfo(newBasicInfo);
+    // Relê do servidor para pegar o caminho novo da logo; se falhar, mantém o que foi enviado.
+    try {
+      await loadBasicInfo(newBasicInfo as unknown as Record<string, unknown>, activeComercioId);
+    } catch {
+      setBasicInfo(newBasicInfo);
+    }
     return true;
   };
 

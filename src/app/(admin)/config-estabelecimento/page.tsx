@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Store, Save, MapPin, Phone, Mail, Clock, Globe, Instagram, Facebook, Camera,
   Calendar as CalendarIcon, Settings2, Check, Loader2, Bell,
@@ -16,6 +16,10 @@ import { useToast } from '@/contexts/ToastContext';
 import { ChavesPixPanel } from '@/features/chaves-pix/components/ChavesPixPanel';
 import { getFriendlyErrorMessage } from '@/lib/errors';
 import { validateBusinessHours } from '@/lib/configComercioMappers';
+import { resolveApiAssetUrl } from '@/lib/apiAssetUrl';
+
+const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+const LOGO_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 export default function AdminEstablishmentConfigPage() {
   const [activeTab, setActiveTab] = useState('horarios');
@@ -25,7 +29,37 @@ export default function AdminEstablishmentConfigPage() {
   const [localBasicInfo, setLocalBasicInfo] = useState<ComercioConfg | null>(null);
   const [localConfig, setLocalConfig] = useState<ComercioConfiguracao | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [pendingLogo, setPendingLogo] = useState<File | null>(null);
+  const [pendingLogoPreview, setPendingLogoPreview] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
+
+  useEffect(() => {
+    if (!pendingLogo) {
+      setPendingLogoPreview(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(pendingLogo);
+    setPendingLogoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [pendingLogo]);
+
+  const handleLogoSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!LOGO_ACCEPTED_TYPES.includes(file.type)) {
+      toast.error('Escolha uma imagem PNG, JPG ou WEBP.');
+      return;
+    }
+    if (file.size > LOGO_MAX_BYTES) {
+      toast.error('A imagem precisa ter no máximo 5 MB.');
+      return;
+    }
+    setPendingLogo(file);
+  };
+
+  const currentLogoSrc = pendingLogoPreview ?? resolveApiAssetUrl(basicInfo?.logoUrl);
 
   useEffect(() => {
     if (basicInfo) setLocalBasicInfo(basicInfo);
@@ -60,8 +94,9 @@ export default function AdminEstablishmentConfigPage() {
     
     setIsSaving(true);
     try {
-      const success = await updateBasicInfo(localBasicInfo);
+      const success = await updateBasicInfo(localBasicInfo, pendingLogo);
       if (success) {
+        setPendingLogo(null);
         toast.success('Informações salvas com sucesso!');
       }
     } catch (err: unknown) {
@@ -948,17 +983,46 @@ export default function AdminEstablishmentConfigPage() {
           {/* Left Column: Profile & Logo */}
           <div className="space-y-8">
             <Card className="p-8 border-border shadow-sm flex flex-col items-center text-center">
-              <div className="relative group cursor-pointer">
+              <button
+                type="button"
+                className="relative group cursor-pointer rounded-2xl"
+                onClick={() => logoInputRef.current?.click()}
+                aria-label="Escolher nova logo"
+              >
                 <div className="h-32 w-32 rounded-2xl bg-muted flex items-center justify-center overflow-hidden border-2 border-dashed border-border group-hover:border-primary transition-all">
-                  <Store className="h-12 w-12 text-muted-foreground/50 group-hover:text-primary transition-all" />
+                  {currentLogoSrc ? (
+                    <img src={currentLogoSrc} alt="Logo do estabelecimento" className="h-full w-full object-cover" />
+                  ) : (
+                    <Store className="h-12 w-12 text-muted-foreground/50 group-hover:text-primary transition-all" />
+                  )}
                 </div>
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-all">
                   <Camera className="h-6 w-6 text-white" />
                 </div>
-              </div>
+              </button>
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept={LOGO_ACCEPTED_TYPES.join(',')}
+                className="hidden"
+                onChange={handleLogoSelected}
+              />
               <h3 className="mt-4 font-bold text-foreground text-lg">Logo do Estabelecimento</h3>
               <p className="text-sm text-muted-foreground mt-1">Recomendado: 512x512px (PNG ou JPG)</p>
-              <Button variant="outline" size="sm" className="mt-4 w-full">Alterar Logo</Button>
+              {pendingLogo && (
+                <p className="text-xs font-medium text-primary mt-2">
+                  Nova logo escolhida. Clique em "Salvar Informações" para aplicar.
+                </p>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4 w-full"
+                onClick={() => logoInputRef.current?.click()}
+              >
+                Alterar Logo
+              </Button>
             </Card>
           </div>
 

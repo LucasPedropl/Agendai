@@ -39,10 +39,14 @@ export default function CadastroPage() {
   
   const initialEmail = getParam('email');
   const initialComercioId = getParam('comercioId');
+  // Token do e-mail de convite: a API confere que o convite é mesmo para este e-mail.
+  const inviteToken = getParam('token');
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
+  // Convite: a API já ativa a conta no cadastro (sem e-mail de confirmação).
+  const [isAccountActive, setIsAccountActive] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { login } = useAuth();
@@ -326,15 +330,21 @@ export default function CadastroPage() {
         password: formData.password,
         confirmPassword: formData.confirmPassword,
         tipoPermissao: getTipoPermissao(),
-        comercioId: formData.comercioId ? parseInt(formData.comercioId) : 0
+        comercioId: formData.comercioId ? parseInt(formData.comercioId) : 0,
+        ...(inviteToken ? { token: inviteToken } : {}),
       };
 
-      await fetchApi('/api/Login/Registrar', {
+      const response = await fetchApi('/api/Login/Registrar', {
         method: 'POST',
         body: userPayload,
         skipToast: true,
       });
-      
+
+      const responseMessage =
+        response && typeof response === 'object' && 'message' in response
+          ? String((response as { message?: unknown }).message ?? '')
+          : '';
+      setIsAccountActive(/j[aá] est[aá] ativa/i.test(responseMessage));
       setIsSuccess(true);
     } catch (err: unknown) {
       console.error(err);
@@ -358,13 +368,18 @@ export default function CadastroPage() {
             </div>
             <CardTitle className="text-2xl font-bold text-foreground">Cadastro Realizado!</CardTitle>
             <CardDescription className="text-base mt-2 text-muted-foreground">
-              Enviamos um email de confirmação para <strong>{formData.email}</strong>.
+              {isAccountActive ? (
+                <>Sua conta <strong>{formData.email}</strong> já está ativa.</>
+              ) : (
+                <>Enviamos um email de confirmação para <strong>{formData.email}</strong>.</>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-6">
-              Por favor, verifique sua caixa de entrada e clique no link enviado para ativar sua conta.
-              Você só poderá fazer login após a ativação.
+              {isAccountActive
+                ? 'Entre com o seu e-mail e a senha que você acabou de criar.'
+                : 'Por favor, verifique sua caixa de entrada e clique no link enviado para ativar sua conta. Você só poderá fazer login após a ativação.'}
             </p>
             <Button onClick={() => navigate(`/login?type=${type}`)} className="w-full">
               Ir para o Login
@@ -567,14 +582,16 @@ export default function CadastroPage() {
           </Button>
         </div>
         
-        <Button 
-          type="button" 
-          variant="outline" 
-          className="w-full border-dashed border-border text-muted-foreground hover:text-foreground" 
-          onClick={handleFillRandomData}
-        >
-          Preencher Dados Aleatórios (Dev)
-        </Button>
+        {import.meta.env.DEV && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full border-dashed border-border text-muted-foreground hover:text-foreground"
+            onClick={handleFillRandomData}
+          >
+            Preencher Dados Aleatórios (Dev)
+          </Button>
+        )}
       </form>
       <div className="mt-6 text-center text-sm text-muted-foreground">
         Já tem uma conta?{' '}

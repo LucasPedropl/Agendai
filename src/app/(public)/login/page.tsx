@@ -7,6 +7,7 @@ import { User } from '@/types';
 import { fetchApi } from '@/lib/api';
 import {
   getUserIdFromToken,
+  getUserNameFromToken,
   resolveUserTypeFromAuth,
   getDashboardPath,
   extractPermissaoFromAuthResponse,
@@ -17,6 +18,7 @@ import {
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useToast } from '@/contexts/ToastContext';
+import { ForgotPasswordModal } from '@/components/auth/PasswordModals';
 import { getFriendlyErrorMessage, hasApiStatus } from '@/lib/errors';
 
 interface PasswordCredentialData {
@@ -133,6 +135,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const toast = useToast();
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
   const isDev = import.meta.env.DEV;
   const defaults = isDev ? QA_CREDENTIALS[type] : { email: '', password: '' };
@@ -267,7 +270,9 @@ export default function LoginPage() {
       );
     }
 
-    const mockUser = buildUser(realId as string | number, actualUserType, response);
+    // `/api/Login/Acesso` não devolve o nome; ele vem no próprio JWT.
+    const responseWithName = response.nome ? response : { ...response, nome: getUserNameFromToken(token) ?? undefined };
+    const mockUser = buildUser(realId as string | number, actualUserType, responseWithName);
     login(mockUser, token, actualUserType);
 
     toast.success(
@@ -419,15 +424,10 @@ export default function LoginPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium text-foreground" htmlFor="password">Senha</label>
-            {/* A API ainda não tem recuperação de senha: avisa em vez de um link que não leva a lugar nenhum. */}
             <button
               type="button"
               className="text-sm text-primary hover:underline"
-              onClick={() =>
-                toast.warning(
-                  'A recuperação de senha ainda não está disponível. Fale com o estabelecimento ou com o suporte do Agendai.',
-                )
-              }
+              onClick={() => setIsForgotPasswordOpen(true)}
             >
               Esqueceu a senha?
             </button>
@@ -488,6 +488,11 @@ export default function LoginPage() {
           Cadastre-se
         </Link>
       </p>
+      <ForgotPasswordModal
+        isOpen={isForgotPasswordOpen}
+        onClose={() => setIsForgotPasswordOpen(false)}
+        initialEmail={email}
+      />
     </div>
   );
 }

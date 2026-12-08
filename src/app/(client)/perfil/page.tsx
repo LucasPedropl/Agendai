@@ -7,7 +7,6 @@ import {
   Save, 
   Loader2, 
   Check,
-  Camera,
   IdCard
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -70,9 +69,6 @@ export default function ClientProfilePage() {
           <div className="w-32 h-32 bg-primary/10 rounded-[2rem] flex items-center justify-center text-primary text-4xl font-black border-4 border-background shadow-xl">
             {formData.nome.charAt(0) || user?.nome?.charAt(0) || 'U'}
           </div>
-          <button className="absolute bottom-0 right-0 p-2 bg-white rounded-xl shadow-lg border border-border text-slate-600 hover:text-primary transition-colors">
-            <Camera className="h-5 w-5" />
-          </button>
         </div>
         
         <div className="text-center md:text-left space-y-1 z-10">

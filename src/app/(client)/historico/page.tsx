@@ -19,6 +19,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatBRL } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { ReviewModal, type ReviewTarget } from '@/features/avaliacoes/components/ReviewModal';
 
 interface HistoryItem {
   id?: number;
@@ -31,6 +33,8 @@ interface HistoryItem {
   estabelecimento?: string;
   status: 'Finalizado' | 'Cancelado' | 'NaoCompareceu' | string;
   valor?: number | null;
+  avaliacaoId?: number | null;
+  nota?: number | null;
 }
 
 export default function ClientHistoryPage() {
@@ -38,6 +42,9 @@ export default function ClientHistoryPage() {
   const userId = user?.id ? String(user.id) : undefined;
   const { data: history = [], isPending: isLoading } = useClienteHistorico<HistoryItem>(userId);
   const [searchTerm, setSearchTerm] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const navigate = useNavigate();
 
   const historyList = history;
 
@@ -67,10 +74,40 @@ export default function ClientHistoryPage() {
     }
   };
 
-  const filteredHistory = historyList.filter(item =>
-    (item.servicoNome || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (item.comercioNome ?? item.estabelecimento ?? '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const term = searchTerm.trim().toLowerCase();
+  const filteredHistory = historyList.filter((item) => {
+    if (dateFilter && (item.dataAgendamento ?? '').slice(0, 10) !== dateFilter) return false;
+    if (!term) return true;
+    return (
+      (item.servicoNome || '').toLowerCase().includes(term) ||
+      (item.comercioNome ?? item.estabelecimento ?? '').toLowerCase().includes(term)
+    );
+  });
+  const hasFilters = Boolean(term || dateFilter);
+
+  /** Baixa a lista filtrada como planilha CSV (abre no Excel com acentos, pelo BOM). */
+  const handleExport = () => {
+    const header = ['Data', 'Hora', 'Serviço', 'Estabelecimento', 'Profissional', 'Status', 'Valor'];
+    const rows = filteredHistory.map((item) => [
+      item.dataAgendamento ? format(new Date(item.dataAgendamento), 'dd/MM/yyyy') : '',
+      item.horaAgendamento ? item.horaAgendamento.slice(0, 5) : '',
+      item.servicoNome ?? '',
+      item.comercioNome ?? item.estabelecimento ?? '',
+      item.profissionalNome ?? '',
+      item.status === 'NaoCompareceu' ? 'Não compareceu' : item.status === 'Finalizado' ? 'Concluído' : item.status,
+      typeof item.valor === 'number' ? item.valor.toFixed(2).replace('.', ',') : '',
+    ]);
+    const csv = [header, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
+      .join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `historico-agendai-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Cancelado e "não compareceu" não entram no total gasto nem na contagem de serviços.
   const realizados = historyList.filter(
@@ -89,7 +126,12 @@ export default function ClientHistoryPage() {
           <p className="text-muted-foreground">Relembre seus atendimentos e avalie sua experiência.</p>
         </div>
         <div className="flex items-center gap-3">
-           <Button variant="outline" className="rounded-xl h-10 gap-2 text-xs font-bold">
+           <Button
+            variant="outline"
+            className="rounded-xl h-10 gap-2 text-xs font-bold"
+            onClick={handleExport}
+            disabled={filteredHistory.length === 0}
+          >
             <Download className="h-4 w-4" /> Exportar
           </Button>
         </div>
@@ -113,13 +155,24 @@ export default function ClientHistoryPage() {
               <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input 
                 type="date"
+                aria-label="Filtrar por data"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
                 className="w-full pl-11 pr-4 py-3 bg-accent/30 border border-border rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
               />
             </div>
           </div>
           <div className="md:col-span-3">
-            <Button className="w-full h-11 rounded-2xl gap-2 font-bold">
-              <Filter className="h-4 w-4" /> Filtrar Resultados
+            <Button
+              variant="outline"
+              className="w-full h-11 rounded-2xl gap-2 font-bold"
+              disabled={!hasFilters}
+              onClick={() => {
+                setSearchTerm('');
+                setDateFilter('');
+              }}
+            >
+              <Filter className="h-4 w-4" /> Limpar filtros
             </Button>
           </div>
         </div>
@@ -140,7 +193,7 @@ export default function ClientHistoryPage() {
               <h3 className="text-xl font-bold">Nenhum registro encontrado</h3>
               <p className="text-muted-foreground">Parece que você ainda não tem atendimentos concluídos.</p>
             </div>
-            <Button variant="link" className="font-bold text-primary" onClick={() => window.location.href = '/app'}>
+            <Button variant="link" className="font-bold text-primary" onClick={() => navigate('/app')}>
               Agende seu primeiro serviço agora
             </Button>
           </div>
@@ -153,7 +206,7 @@ export default function ClientHistoryPage() {
               const temValor = typeof item.valor === 'number' && item.valor > 0;
               return (
                 <motion.div
-                  key={index}
+                  key={item.id ?? index}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
@@ -204,9 +257,31 @@ export default function ClientHistoryPage() {
                         </p>
                       </div>
 
-                      <button className="h-10 w-10 rounded-xl bg-accent/50 flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all">
-                        <ChevronRight className="h-5 w-5" />
-                      </button>
+                      {item.status === 'Finalizado' && item.id ? (
+                        item.avaliacaoId ? (
+                          <div className="text-right min-w-[90px]">
+                            <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest mb-0.5">Sua nota</p>
+                            <p className="flex items-center justify-end gap-1 font-bold text-foreground">
+                              <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                              {item.nota ?? '-'}
+                            </p>
+                          </div>
+                        ) : (
+                          <Button
+                            size="sm"
+                            className="rounded-xl font-bold gap-1.5"
+                            onClick={() =>
+                              setReviewTarget({
+                                agendamentoId: Number(item.id),
+                                servicoNome: item.servicoNome,
+                                comercioNome: estabNome,
+                              })
+                            }
+                          >
+                            <Star className="h-4 w-4" /> Avaliar
+                          </Button>
+                        )
+                      ) : null}
                     </div>
                   </div>
                 </motion.div>
@@ -232,11 +307,15 @@ export default function ClientHistoryPage() {
               <p className="text-3xl font-black text-primary">{realizados.length}</p>
             </div>
           </div>
-          <Button className="h-12 px-8 rounded-2xl font-bold gap-2 shadow-lg shadow-primary/20">
+          <Button
+            className="h-12 px-8 rounded-2xl font-bold gap-2 shadow-lg shadow-primary/20"
+            onClick={() => navigate('/app')}
+          >
             Fazer Novo Agendamento <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       )}
+      <ReviewModal target={reviewTarget} userId={userId} onClose={() => setReviewTarget(null)} />
     </div>
   );
 }

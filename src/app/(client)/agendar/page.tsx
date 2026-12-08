@@ -84,6 +84,7 @@ export default function AgendarPage() {
                 address={est.endereco}
                 rating={est.mediaAvalicoes || 0}
                 reviews={est.totalAvalicoes || 0}
+                logoUrl={est.logoUrl}
                 onClick={() => handleSelectEstabelecimento(est.id)}
               />
             ))

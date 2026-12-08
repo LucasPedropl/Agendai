@@ -26,6 +26,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { fetchApi } from '@/lib/api';
 import { getFriendlyErrorMessage } from '@/lib/errors';
 import { AlertCircle } from 'lucide-react';
+import { ChangePasswordModal } from '@/components/auth/PasswordModals';
 
 export default function ClientConfiguracoesPage() {
   const [activeTab, setActiveTab] = useState('perfil');
@@ -38,6 +39,7 @@ export default function ClientConfiguracoesPage() {
   const [configData, setConfigData] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
   const toast = useToast();
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   /** A API só desativa a conta (DELETE /api/Usuario/{id} marca como inativa); depois saímos da sessão. */
   const handleDeleteAccount = async () => {
@@ -326,9 +328,7 @@ export default function ClientConfiguracoesPage() {
                     <Button
                       variant="outline"
                       className="rounded-2xl font-bold h-11 px-6 hover:bg-white transition-all"
-                      onClick={() =>
-                        toast.warning('A troca de senha ainda não está disponível no Agendai.')
-                      }
+                      onClick={() => setIsChangePasswordOpen(true)}
                     >
                       Trocar Senha
                     </Button>
@@ -364,6 +364,7 @@ export default function ClientConfiguracoesPage() {
           </motion.div>
         )}
       </div>
+      <ChangePasswordModal isOpen={isChangePasswordOpen} onClose={() => setIsChangePasswordOpen(false)} />
     </div>
   );
 }

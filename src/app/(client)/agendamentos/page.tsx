@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Calendar, 
   Clock, 
@@ -27,6 +28,21 @@ import { fetchApi } from '@/lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { formatBRL } from '@/lib/utils';
+import { extractHorariosDisponiveis } from '@/lib/apiHelpers';
+import { isSlotInPast } from '@/lib/agendaSlots';
+import { useToast } from '@/contexts/ToastContext';
+import { getFriendlyErrorMessage } from '@/lib/errors';
+
+/** `yyyy-MM-dd` → Date local (meia-noite), sem o deslocamento de fuso de `new Date('yyyy-MM-dd')`. */
+function parseLocalDate(value: string): Date | null {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  return new Date(year, month - 1, day);
+}
+
+function todayInputValue(): string {
+  return format(new Date(), 'yyyy-MM-dd');
+}
 
 interface Agendamento {
   id: number;
@@ -48,7 +64,9 @@ export default function ClientDashboardPage() {
   const userId = user?.id ? String(user.id) : undefined;
   const { data: agendamentos = [], isPending: isLoading } = useClienteAgendamentos<Agendamento>(userId);
   const [activeTab, setActiveTab] = useState('Todos');
-  const tabs = ['Todos', 'Pendentes', 'Confirmados', 'Concluídos', 'Cancelados'];
+  // `GET /api/Agenda/Cliente` só devolve agendamentos futuros pendentes ou confirmados;
+  // concluídos e cancelados ficam no Histórico.
+  const tabs = ['Todos', 'Pendentes', 'Confirmados'];
   const [searchTerm, setSearchTerm] = useState('');
   const queryClient = useQueryClient();
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -58,6 +76,9 @@ export default function ClientDashboardPage() {
   const [rescheduleDate, setRescheduleDate] = useState('');
   const [rescheduleTime, setRescheduleTime] = useState('');
   const [isRescheduling, setIsRescheduling] = useState(false);
+  const [rescheduleTimes, setRescheduleTimes] = useState<string[]>([]);
+  const [isLoadingRescheduleTimes, setIsLoadingRescheduleTimes] = useState(false);
+  const toast = useToast();
 
   const [selectedAgendamentoId, setSelectedAgendamentoId] = useState<number | null>(null);
   const [selectedAgendamento, setSelectedAgendamento] = useState<Agendamento | null>(null);
@@ -81,14 +102,69 @@ export default function ClientDashboardPage() {
     }
   };
 
+  // Horários livres do mesmo profissional/serviço no dia escolhido (mesma rota do fluxo de agendamento).
+  useEffect(() => {
+    const agendamento = selectedAgendamento;
+    const date = parseLocalDate(rescheduleDate);
+    if (!rescheduleModalOpen || !agendamento || !date) {
+      setRescheduleTimes([]);
+      return;
+    }
+    if (!agendamento.profissionalId || !agendamento.servicoId || !agendamento.comercioId) {
+      setRescheduleTimes([]);
+      return;
+    }
+
+    let isMounted = true;
+    setIsLoadingRescheduleTimes(true);
+    setRescheduleTime('');
+    const query = new URLSearchParams({
+      dataEscolhida: date.toISOString(),
+      servicoId: String(agendamento.servicoId),
+      profissionalId: agendamento.profissionalId,
+      comercioId: String(agendamento.comercioId),
+    });
+    fetchApi(`/api/Agenda/Agenda-Horarios/?${query.toString()}`, { skipToast: true, notFoundAsEmpty: true })
+      .then((data) => {
+        if (!isMounted) return;
+        const times = extractHorariosDisponiveis(data)
+          .map((t) => t.slice(0, 5))
+          .filter((t) => !isSlotInPast(date, t));
+        setRescheduleTimes(times);
+      })
+      .catch(() => {
+        if (isMounted) setRescheduleTimes([]);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingRescheduleTimes(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [rescheduleModalOpen, rescheduleDate, selectedAgendamento]);
+
+  const closeRescheduleModal = () => {
+    setRescheduleModalOpen(false);
+    setSelectedAgendamentoId(null);
+    setSelectedAgendamento(null);
+    setRescheduleDate('');
+    setRescheduleTime('');
+  };
+
   const handleReschedule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedAgendamentoId || !rescheduleDate || !rescheduleTime) return;
-    
+    const date = parseLocalDate(rescheduleDate);
+    if (!selectedAgendamentoId || !date || !rescheduleTime) return;
+    if (!rescheduleTimes.includes(rescheduleTime)) {
+      toast.error('Escolha um dos horários disponíveis.');
+      return;
+    }
+
     setIsRescheduling(true);
     try {
+      // Meio-dia local: a data continua a mesma em qualquer fuso (igual ao fluxo de agendamento).
       const payload: Record<string, unknown> = {
-        data: new Date(rescheduleDate).toISOString(),
+        data: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).toISOString(),
         horario: rescheduleTime.length === 5 ? `${rescheduleTime}:00` : rescheduleTime
       };
       if (selectedAgendamento?.profissionalId) {
@@ -100,22 +176,20 @@ export default function ClientDashboardPage() {
       
       await fetchApi(`/api/Agenda/Reagendar/${selectedAgendamentoId}`, { 
         method: 'PUT',
-        body: payload
+        body: payload,
+        skipToast: true,
       });
       
       if (userId) {
         queryClient.invalidateQueries({ queryKey: queryKeys.clienteAgendamentos(userId) });
         queryClient.invalidateQueries({ queryKey: queryKeys.clienteHistorico(userId) });
       }
-      setRescheduleModalOpen(false);
-    } catch (e) {
-      console.error(e);
+      toast.success('Agendamento reagendado!');
+      closeRescheduleModal();
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Não foi possível reagendar.'));
     } finally {
       setIsRescheduling(false);
-      setSelectedAgendamentoId(null);
-      setSelectedAgendamento(null);
-      setRescheduleDate('');
-      setRescheduleTime('');
     }
   };
 
@@ -173,8 +247,6 @@ export default function ClientDashboardPage() {
     const rawStatus = (a.status || '').toLowerCase();
     if (activeTab === 'Pendentes' && rawStatus !== 'pendente') return false;
     if (activeTab === 'Confirmados' && rawStatus !== 'confirmado') return false;
-    if (activeTab === 'Concluídos' && rawStatus !== 'concluído' && rawStatus !== 'concluido' && rawStatus !== 'finalizado') return false;
-    if (activeTab === 'Cancelados' && rawStatus !== 'cancelado') return false;
 
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase();
@@ -264,6 +336,9 @@ export default function ClientDashboardPage() {
             </div>
             <h3 className="text-2xl font-bold text-foreground">Tudo limpo por aqui!</h3>
             <p className="text-muted-foreground mt-2 max-w-xs">Você não tem agendamentos {activeTab === 'Todos' ? '' : activeTab.toLowerCase()} no momento.</p>
+            <Link to="/app/historico" className="mt-4 text-sm font-semibold text-primary hover:underline">
+              Ver atendimentos concluídos e cancelados
+            </Link>
           </motion.div>
         ) : (
           <motion.div 
@@ -354,8 +429,9 @@ export default function ClientDashboardPage() {
                           onClick={() => {
                             setSelectedAgendamentoId(agendamento.id);
                             setSelectedAgendamento(agendamento);
-                            setRescheduleDate(agendamento.dataAgendamento?.split('T')[0] || '');
-                            setRescheduleTime(rawHora ? String(rawHora).slice(0, 5) : '');
+                            const currentDate = agendamento.dataAgendamento?.split('T')[0] || '';
+                            setRescheduleDate(currentDate >= todayInputValue() ? currentDate : todayInputValue());
+                            setRescheduleTime('');
                             setRescheduleModalOpen(true);
                           }}
                         >
@@ -400,10 +476,7 @@ export default function ClientDashboardPage() {
 
       <Modal
         isOpen={rescheduleModalOpen}
-        onClose={() => {
-          setRescheduleModalOpen(false);
-          setSelectedAgendamentoId(null);
-        }}
+        onClose={closeRescheduleModal}
         title="Reagendar Serviço"
       >
         <form onSubmit={handleReschedule} className="space-y-6">
@@ -413,22 +486,44 @@ export default function ClientDashboardPage() {
           
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-foreground">Nova Data</label>
+              <label htmlFor="reschedule-date" className="text-sm font-bold text-foreground">Nova Data</label>
               <Input 
+                id="reschedule-date"
                 type="date" 
                 required 
+                min={todayInputValue()}
                 value={rescheduleDate}
                 onChange={(e) => setRescheduleDate(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-bold text-foreground">Novo Horário</label>
-              <Input 
-                type="time" 
-                required 
-                value={rescheduleTime}
-                onChange={(e) => setRescheduleTime(e.target.value)}
-              />
+              <span className="text-sm font-bold text-foreground block">Novo Horário</span>
+              {isLoadingRescheduleTimes ? (
+                <p className="text-sm text-muted-foreground">Carregando horários...</p>
+              ) : rescheduleTimes.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhum horário livre nesse dia. Escolha outra data.
+                </p>
+              ) : (
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Horários disponíveis">
+                  {rescheduleTimes.map((time) => (
+                    <button
+                      key={time}
+                      type="button"
+                      role="radio"
+                      aria-checked={rescheduleTime === time}
+                      onClick={() => setRescheduleTime(time)}
+                      className={`rounded-xl border px-2 py-2 text-sm font-semibold transition-all ${
+                        rescheduleTime === time
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border hover:border-primary/40 hover:bg-primary/5'
+                      }`}
+                    >
+                      {time}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -436,11 +531,11 @@ export default function ClientDashboardPage() {
             <Button 
               type="button" 
               variant="outline" 
-              onClick={() => setRescheduleModalOpen(false)}
+              onClick={closeRescheduleModal}
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={isRescheduling}>
+            <Button type="submit" disabled={isRescheduling || !rescheduleTime}>
               {isRescheduling ? 'Salvando...' : 'Confirmar Reagendamento'}
             </Button>
           </div>

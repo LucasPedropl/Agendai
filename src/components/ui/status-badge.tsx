@@ -28,6 +28,17 @@ export function getStatusVariant(status: string): StatusVariant {
   return 'neutral';
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  naocompareceu: 'Não compareceu',
+  'nao compareceu': 'Não compareceu',
+  'não compareceu': 'Não compareceu',
+};
+
+/** Texto amigável para o status que a API devolve (ex.: `NaoCompareceu` → "Não compareceu"). */
+export function formatStatusLabel(status: string): string {
+  return STATUS_LABELS[status.trim().toLowerCase()] ?? status;
+}
+
 export function StatusBadge({ label, variant = 'neutral', className }: StatusBadgeProps) {
   return (
     <span
@@ -37,7 +48,7 @@ export function StatusBadge({ label, variant = 'neutral', className }: StatusBad
         className
       )}
     >
-      {label}
+      {formatStatusLabel(label)}
     </span>
   );
 }
