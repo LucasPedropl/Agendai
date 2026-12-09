@@ -216,13 +216,15 @@ export function useEstablishmentConfig() {
     formData.append('Telefone', newBasicInfo.telefone.replace(/\D/g, ''));
     if (newBasicInfo.cnpj) formData.append('CNPJ', newBasicInfo.cnpj.replace(/\D/g, ''));
     if (newBasicInfo.email) formData.append('Email', newBasicInfo.email);
-    if (newBasicInfo.descricao) formData.append('Descricao', newBasicInfo.descricao);
+    // Campos opcionais vão sempre, mesmo vazios: vazio significa "apagar" (a API ainda
+    // precisa tratar isso — hoje o binding converte "" em null e ela ignora o campo).
+    formData.append('Descricao', newBasicInfo.descricao ?? '');
     formData.append('NotificarAgendamento', String(newBasicInfo.notificarAgendamento));
     formData.append('LembrarAgendamento', String(newBasicInfo.lembrarAgendamento));
     formData.append('ResumoDiario', String(newBasicInfo.resumoDiario));
-    if (newBasicInfo.instagram) formData.append('Instagram', newBasicInfo.instagram);
-    if (newBasicInfo.facebook) formData.append('Facebook', newBasicInfo.facebook);
-    if (newBasicInfo.site) formData.append('Site', newBasicInfo.site);
+    formData.append('Instagram', newBasicInfo.instagram ?? '');
+    formData.append('Facebook', newBasicInfo.facebook ?? '');
+    formData.append('Site', newBasicInfo.site ?? '');
     if (logoFile) formData.append('Image', logoFile);
 
     await fetchApi(`/api/Comercios/${activeComercioId}`, {
