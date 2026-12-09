@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import { digitsOnly, formatPixKey } from '@/lib/formatters';
 import {
   ChavePixFormSchema,
   TIPO_CHAVE_PIX_LABEL,
@@ -20,7 +21,7 @@ const PLACEHOLDER_BY_TIPO: Record<TipoChavePix, string> = {
   CPF: '000.000.000-00',
   CNPJ: '00.000.000/0000-00',
   Email: 'financeiro@seudominio.com.br',
-  Telefone: '31988887777',
+  Telefone: '(31) 98888-7777',
   Aleatoria: '123e4567-e89b-12d3-a456-426614174000',
 };
 
@@ -43,7 +44,7 @@ export function ChavePixForm({
 }: ChavePixFormProps) {
   const formId = useId();
   const [tipoChave, setTipoChave] = useState<TipoChavePix>(initialTipoChave);
-  const [chave, setChave] = useState(initialChave);
+  const [chave, setChave] = useState(() => formatPixKey(initialChave, initialTipoChave));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const tipoId = `${formId}-tipo`;
@@ -67,7 +68,29 @@ export function ChavePixForm({
       return;
     }
 
-    await onSubmit(parsed.data);
+    await onSubmit({ ...parsed.data, chave: normalizeChaveForSubmit(parsed.data) });
+  };
+
+  /**
+   * CPF/CNPJ/Telefone vão limpos (só dígitos) para a API. Se o usuário não mexeu
+   * na chave existente, reenvia o valor original (pode ter +55 ou máscara legada).
+   */
+  const normalizeChaveForSubmit = (values: ChavePixFormInput): string => {
+    const unchanged =
+      initialChave.trim() !== '' &&
+      values.tipoChave === initialTipoChave &&
+      formatPixKey(values.chave, values.tipoChave) === formatPixKey(initialChave, values.tipoChave);
+    if (unchanged) return initialChave.trim();
+    if (values.tipoChave === 'CPF' || values.tipoChave === 'CNPJ' || values.tipoChave === 'Telefone') {
+      return digitsOnly(values.chave);
+    }
+    return values.chave;
+  };
+
+  const handleTipoChange = (value: string) => {
+    const next = value as TipoChavePix;
+    setTipoChave(next);
+    setChave((current) => formatPixKey(current, next, true));
   };
 
   return (
@@ -80,7 +103,7 @@ export function ChavePixForm({
           <SearchableSelect
             options={TIPO_OPTIONS}
             value={tipoChave}
-            onChange={(value) => setTipoChave(value as TipoChavePix)}
+            onChange={handleTipoChange}
             placeholder="Selecione o tipo"
           />
         </div>
@@ -93,7 +116,7 @@ export function ChavePixForm({
         <Input
           id={chaveId}
           value={chave}
-          onChange={(event) => setChave(event.target.value)}
+          onChange={(event) => setChave(formatPixKey(event.target.value, tipoChave, true))}
           placeholder={PLACEHOLDER_BY_TIPO[tipoChave]}
           inputMode={tipoChave === 'Email' || tipoChave === 'Aleatoria' ? 'text' : 'numeric'}
           autoComplete="off"

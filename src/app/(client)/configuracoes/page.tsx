@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { IS_CONFIG_USUARIO_PUT_BLOCKED } from '@/lib/apiHelpers';
 import { motion } from 'motion/react';
+import { digitsOnly, formatTelefoneDisplay } from '@/lib/formatters';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { fetchApi } from '@/lib/api';
@@ -197,8 +198,9 @@ export default function ClientConfiguracoesPage() {
                     <div className="relative">
                       <input 
                         type="text" 
-                        value={perfilData?.telefone || ''}
-                        onChange={(e) => setPerfilData({...perfilData, telefone: e.target.value})}
+                        inputMode="tel"
+                        value={formatTelefoneDisplay(perfilData?.telefone)}
+                        onChange={(e) => setPerfilData({...perfilData, telefone: digitsOnly(e.target.value).slice(0, 11)})}
                         className="w-full h-12 rounded-xl border border-slate-200 px-4 pl-11 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
                       />
                       <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />

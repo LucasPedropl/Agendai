@@ -78,6 +78,8 @@ export function SearchableSelect({
                       e.stopPropagation();
                       onAdd();
                     }}
+                    aria-label="Adicionar"
+                    title="Adicionar"
                     className="p-1 hover:bg-muted rounded-md text-muted-foreground hover:text-primary transition-colors"
                   >
                     <Plus className="h-4 w-4" />
@@ -90,6 +92,8 @@ export function SearchableSelect({
                       e.stopPropagation();
                       onSettings();
                     }}
+                    aria-label="Gerenciar"
+                    title="Gerenciar"
                     className="p-1 hover:bg-muted rounded-md text-muted-foreground hover:text-primary transition-colors"
                   >
                     <Settings className="h-4 w-4" />

@@ -34,6 +34,14 @@ interface CategoriaItem {
   nome: string;
 }
 
+/** O POST devolve a entidade criada; o .NET pode emitir `id` ou `Id`. */
+function extractCategoriaId(response: unknown): string | null {
+  if (typeof response !== 'object' || response === null) return null;
+  const record = response as Record<string, unknown>;
+  const rawId = record.id ?? record.Id;
+  return typeof rawId === 'number' && rawId > 0 ? String(rawId) : null;
+}
+
 interface ServicoItem {
   id: number;
   nome: string;
@@ -210,6 +218,8 @@ export default function AdminServicosPage() {
       }
 
       const activeCommerceId = comercioId;
+      let createdCategoriaId: string | null = null;
+      const createdCategoriaNome = categoriaNome;
       if (editingCategoriaId) {
         await fetchApi(`/api/Categorias/${editingCategoriaId}`, {
           method: 'PUT',
@@ -222,7 +232,7 @@ export default function AdminServicosPage() {
           skipToast: true
         });
       } else {
-        await fetchApi('/api/Categorias', {
+        const created: unknown = await fetchApi('/api/Categorias', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({
@@ -232,12 +242,24 @@ export default function AdminServicosPage() {
           }),
           skipToast: true
         });
+        createdCategoriaId = extractCategoriaId(created);
       }
       setCategoriaNome('');
       setEditingCategoriaId(null);
       setIsCategoriaModalOpen(false);
       showToast('Categoria salva com sucesso!', 'success');
-      refreshCategorias();
+      if (!editingCategoriaId && isModalOpen) {
+        // Seleciona a categoria recém-criada no formulário do serviço.
+        if (createdCategoriaId) setCategoria(createdCategoriaId);
+        await queryClient.invalidateQueries({ queryKey: queryKeys.categorias(activeCommerceId) });
+        if (!createdCategoriaId) {
+          const refreshed = queryClient.getQueryData<CategoriaItem[]>(queryKeys.categorias(activeCommerceId));
+          const match = refreshed?.find((c) => c.nome === createdCategoriaNome);
+          if (match) setCategoria(String(match.id));
+        }
+      } else {
+        refreshCategorias();
+      }
     } catch (err: unknown) {
       console.error("Save Category Error:", err);
       const message = getFriendlyErrorMessage(err, 'Não foi possível salvar a categoria.');

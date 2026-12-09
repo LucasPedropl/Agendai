@@ -22,6 +22,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { fetchApi } from '@/lib/api';
 import { mapWhatsAppStatus } from '@/lib/apiHelpers';
+import { formatTelefoneDisplay } from '@/lib/formatters';
 import { useComercioId } from '@/hooks/useComercioId';
 import { useToast } from '@/contexts/ToastContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -434,7 +435,7 @@ export default function AdminWhatsAppPage() {
                     {phoneNumber && (
                       <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-50 rounded-2xl border border-slate-100 text-slate-900 font-bold text-sm">
                         <Smartphone className="h-4 w-4 text-indigo-500" />
-                        {phoneNumber}
+                        {formatTelefoneDisplay(phoneNumber)}
                       </div>
                     )}
                   </div>

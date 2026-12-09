@@ -23,6 +23,7 @@ import {
 import { ChavePixReactivatedError } from '../services/chavesPixService';
 import { ChavePixForm } from './ChavePixForm';
 import { getFriendlyErrorMessage } from '@/lib/errors';
+import { formatPixKey } from '@/lib/formatters';
 
 function describeTipo(chave: ChavePix): string {
   if (chave.tipoChave) return TIPO_CHAVE_PIX_LABEL[chave.tipoChave];
@@ -154,7 +155,9 @@ export function ChavesPixPanel() {
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-sm font-semibold text-foreground">{chave.chave}</p>
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {formatPixKey(chave.chave, chave.tipoChave)}
+                </p>
                 <StatusBadge
                   label={chave.ativa ? 'Ativa' : 'Inativa'}
                   variant={chave.ativa ? 'success' : 'danger'}
@@ -271,7 +274,7 @@ export function ChavesPixPanel() {
         title="Desativar chave PIX"
         description={
           chaveParaDesativar
-            ? `A chave ${chaveParaDesativar.chave} deixa de receber pagamentos. Ela continua cadastrada e pode ser reativada.`
+            ? `A chave ${formatPixKey(chaveParaDesativar.chave, chaveParaDesativar.tipoChave)} deixa de receber pagamentos. Ela continua cadastrada e pode ser reativada.`
             : ''
         }
         confirmLabel="Desativar"

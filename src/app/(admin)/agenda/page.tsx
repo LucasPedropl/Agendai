@@ -38,6 +38,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getUserIdFromToken } from '@/lib/apiHelpers';
 import { fetchApi } from '@/lib/api';
 import { getFriendlyErrorMessage } from '@/lib/errors';
+import { formatTelefoneDisplay } from '@/lib/formatters';
 
 const DEFAULT_FIRST_HOUR = 8;
 const DEFAULT_LAST_HOUR = 18;
@@ -527,7 +528,7 @@ export default function AdminAgendaPage() {
                   {enrichedAppointmentDetails.telefone && (
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
                       <Phone className="h-3 w-3" />
-                      <span>{enrichedAppointmentDetails.telefone}</span>
+                      <span>{formatTelefoneDisplay(enrichedAppointmentDetails.telefone)}</span>
                     </div>
                   )}
                   {enrichedAppointmentDetails.email && (

@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { User } from '@/types';
 import { GoogleLogin } from '@react-oauth/google';
 import { getFriendlyErrorMessage, isApiError } from '@/lib/errors';
+import { formatCpf as formatCPF, formatTelefone } from '@/lib/formatters';
 
 const PENDING_CPF_MISMATCH_API_MESSAGE = 'Dados cadastrais incompatíveis com o cadastro existente.';
 const PENDING_CPF_MISMATCH_USER_MESSAGE =
@@ -121,39 +122,6 @@ export default function CadastroPage() {
       setFormData(prev => ({ ...prev, comercioId: initialComercioId }));
     }
   }, [initialEmail, initialComercioId]);
-
-  const formatCPF = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d{1,2})/, '$1-$2')
-      .replace(/(-\d{2})\d+?$/, '$1');
-  };
-
-  const formatCNPJ = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{2})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1/$2')
-      .replace(/(\d{4})(\d{1,2})/, '$1-$2')
-      .replace(/(-\d{2})\d+?$/, '$1');
-  };
-
-  const formatTelefone = (value: string) => {
-    const v = value.replace(/\D/g, '');
-    if (v.length <= 10) {
-      return v
-        .replace(/(\d{2})(\d)/, '($1) $2')
-        .replace(/(\d{4})(\d)/, '$1-$2')
-        .replace(/(-\d{4})\d+?$/, '$1');
-    }
-    return v
-      .replace(/(\d{2})(\d)/, '($1) $2')
-      .replace(/(\d{5})(\d)/, '$1-$2')
-      .replace(/(-\d{4})\d+?$/, '$1');
-  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let value = e.target.value;

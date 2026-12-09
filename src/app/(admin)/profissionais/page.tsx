@@ -25,6 +25,7 @@ import {
   useReativarComercioUsuario,
 } from '@/hooks/useAdminQueries';
 import { getFriendlyErrorMessage } from '@/lib/errors';
+import { formatTelefoneDisplay } from '@/lib/formatters';
 
 const isInativo = (status?: string) => status?.toLowerCase() === 'inativo';
 
@@ -151,7 +152,7 @@ export default function AdminProfissionaisPage() {
               <CardContent>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Phone className="h-4 w-4" />
-                  {profissional.telefone || 'Sem telefone'}
+                  {formatTelefoneDisplay(profissional.telefone) || 'Sem telefone'}
                 </div>
                 {isInativo(profissional.status) ? (
                   <Button

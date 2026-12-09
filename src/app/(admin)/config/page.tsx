@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useComercioId } from '@/hooks/useComercioId';
 import { useToast } from '@/contexts/ToastContext';
 import { getFriendlyErrorMessage } from '@/lib/errors';
+import { formatCnpj, formatTelefone, formatTelefoneDisplay } from '@/lib/formatters';
 import { useNavigate } from 'react-router-dom';
 import { ChangePasswordModal } from '@/components/auth/PasswordModals';
 
@@ -457,8 +458,9 @@ export default function AdminConfigPage() {
                           <div className="space-y-2">
                             <label className="text-sm font-semibold text-foreground">Telefone de Contato</label>
                             <Input 
-                              value={comercio.telefone} 
-                              onChange={(e) => setComercio({ ...comercio, telefone: e.target.value })} 
+                              inputMode="tel"
+                              value={formatTelefoneDisplay(comercio.telefone)}
+                              onChange={(e) => setComercio({ ...comercio, telefone: formatTelefone(e.target.value) })}
                               placeholder="(00) 00000-0000"
                             />
                           </div>
@@ -466,8 +468,9 @@ export default function AdminConfigPage() {
                           <div className="space-y-2">
                             <label className="text-sm font-semibold text-foreground">CNPJ</label>
                             <Input 
-                              value={comercio.cnpj} 
-                              onChange={(e) => setComercio({ ...comercio, cnpj: e.target.value })} 
+                              inputMode="numeric"
+                              value={formatCnpj(comercio.cnpj)}
+                              onChange={(e) => setComercio({ ...comercio, cnpj: formatCnpj(e.target.value) })}
                               placeholder="00.000.000/0000-00"
                             />
                           </div>
@@ -654,8 +657,9 @@ export default function AdminConfigPage() {
                           <div className="space-y-2">
                             <label className="text-sm font-semibold text-foreground">Telefone</label>
                             <Input 
-                              value={perfil.telefone} 
-                              onChange={(e) => setPerfil({ ...perfil, telefone: e.target.value })} 
+                              inputMode="tel"
+                              value={formatTelefoneDisplay(perfil.telefone)}
+                              onChange={(e) => setPerfil({ ...perfil, telefone: formatTelefone(e.target.value) })}
                               placeholder="(00) 00000-0000"
                               required
                             />

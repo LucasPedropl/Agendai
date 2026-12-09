@@ -15,6 +15,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { motion } from 'motion/react';
+import { digitsOnly, formatCpf, formatTelefoneDisplay } from '@/lib/formatters';
 
 export default function ClientProfilePage() {
   const { user } = useAuth();
@@ -122,8 +123,9 @@ export default function ClientProfilePage() {
               <label className="text-xs font-bold uppercase text-muted-foreground tracking-widest ml-1">CPF</label>
               <input 
                 type="text" 
-                value={formData.cpf}
-                onChange={(e) => setFormData({...formData, cpf: e.target.value})}
+                inputMode="numeric"
+                value={formatCpf(formData.cpf)}
+                onChange={(e) => setFormData({...formData, cpf: digitsOnly(e.target.value).slice(0, 11)})}
                 className="w-full h-12 rounded-2xl border border-border bg-accent/20 px-4 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>
@@ -132,8 +134,9 @@ export default function ClientProfilePage() {
               <div className="relative">
                 <input 
                   type="text" 
-                  value={formData.telefone}
-                  onChange={(e) => setFormData({...formData, telefone: e.target.value})}
+                  inputMode="tel"
+                  value={formatTelefoneDisplay(formData.telefone)}
+                  onChange={(e) => setFormData({...formData, telefone: digitsOnly(e.target.value).slice(0, 11)})}
                   className="w-full h-12 rounded-2xl border border-border bg-accent/20 px-4 pl-11 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
                 />
                 <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -180,7 +183,7 @@ export default function ClientProfilePage() {
 
       <div className="flex items-center justify-center gap-4 text-muted-foreground text-xs font-medium">
         <Check className="h-4 w-4 text-emerald-500" />
-        Suas informações estão seguras e criptografadas.
+        Seus dados são usados só para identificar você nos agendamentos.
       </div>
     </div>
   );

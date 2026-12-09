@@ -17,6 +17,7 @@ import { ChavesPixPanel } from '@/features/chaves-pix/components/ChavesPixPanel'
 import { getFriendlyErrorMessage } from '@/lib/errors';
 import { validateBusinessHours } from '@/lib/configComercioMappers';
 import { resolveApiAssetUrl } from '@/lib/apiAssetUrl';
+import { formatCnpj, formatTelefone, formatTelefoneDisplay } from '@/lib/formatters';
 
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 const LOGO_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -1045,8 +1046,9 @@ export default function AdminEstablishmentConfigPage() {
                   <input 
                     type="text" 
                     placeholder="00.000.000/0000-00"
-                    value={localBasicInfo?.cnpj || ''}
-                    onChange={(e) => setLocalBasicInfo(prev => prev ? { ...prev, cnpj: e.target.value } : null)}
+                    inputMode="numeric"
+                    value={formatCnpj(localBasicInfo?.cnpj)}
+                    onChange={(e) => setLocalBasicInfo(prev => prev ? { ...prev, cnpj: formatCnpj(e.target.value) } : null)}
                     className="w-full h-11 rounded-xl border border-border bg-secondary/30 text-foreground placeholder:text-muted-foreground px-4 text-sm focus:ring-2 focus:ring-primary/30 outline-none transition-all"
                   />
                 </div>
@@ -1084,8 +1086,10 @@ export default function AdminEstablishmentConfigPage() {
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <input 
                       type="text" 
-                      value={localBasicInfo?.telefone || ''}
-                      onChange={(e) => setLocalBasicInfo(prev => prev ? { ...prev, telefone: e.target.value } : null)}
+                      inputMode="tel"
+                      placeholder="(00) 00000-0000"
+                      value={formatTelefoneDisplay(localBasicInfo?.telefone)}
+                      onChange={(e) => setLocalBasicInfo(prev => prev ? { ...prev, telefone: formatTelefone(e.target.value) } : null)}
                       className="w-full h-11 rounded-xl border border-border bg-secondary/30 text-foreground placeholder:text-muted-foreground pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary/30 outline-none transition-all"
                     />
                   </div>

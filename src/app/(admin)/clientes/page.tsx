@@ -25,6 +25,7 @@ import {
   useReativarComercioUsuario,
 } from '@/hooks/useAdminQueries';
 import { getFriendlyErrorMessage } from '@/lib/errors';
+import { formatTelefoneDisplay } from '@/lib/formatters';
 
 /** `ultimaVisita` vem como "0001-01-01T00:00:00" quando o cliente nunca foi atendido. */
 function formatUltimaVisita(raw: unknown): string | null {
@@ -237,7 +238,7 @@ export default function AdminClientesPage() {
                               {cliente.telefone && (
                                 <span className="flex items-center gap-1">
                                   <Phone className="h-3 w-3" />
-                                  {cliente.telefone}
+                                  {formatTelefoneDisplay(cliente.telefone)}
                                 </span>
                               )}
                               {!cliente.email && !cliente.telefone && (
